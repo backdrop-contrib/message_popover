@@ -2,6 +2,12 @@
 
 All notable changes to Message Popover are recorded here.
 
+## 1.x-1.2.1 (2027-01-01)
+
+### Fixed
+
+- The Close button no longer submits a form when messages are printed inside one.
+
 ## 1.x-1.2.0 (2026-08-17)
 
 Git tag: `1.x-1.2.0`.

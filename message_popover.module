@@ -204,7 +204,7 @@ function theme_message_popover_display($variables) {
       // set — whichever message the user can reach, the control is on it. JS
       // rewrites the label as the mode flips.
       $rendered_items .= '  <button type="button" class="popover-layout" aria-label="' . t('Cascade messages') . '" title="' . t('Cascade messages') . '">&#10697;</button>';
-      $rendered_items .= '  <button class="popover-close" popovertarget="' . $id . '" popovertargetaction="hide" aria-label="' . t('Close') . '">&times;</button>';
+      $rendered_items .= '  <button type="button" class="popover-close" popovertarget="' . $id . '" popovertargetaction="hide" aria-label="' . t('Close') . '">&times;</button>';
       $rendered_items .= '</div>';
     }
   }

@@ -52,7 +52,12 @@ Bugs and Feature requests should be reported in the Issue Queue: https://github.
 
 ## Credits:
 - Steve Moorhouse - Zulip (DrAlbany)
-- Claude AI
+
+## Notes About Use of AI
+
+This module was developed with significant help from AI tools, which were used to write code, plan features and test. The maintainer directs the work, and reviews the code and tries it on real sites before a full release. Alpha and beta versions are for testing, and may not have been fully reviewed yet.
+
+Please look over the code and tell us about anything odd, or anywhere it doesn't follow Backdrop best practice. Issues and pull requests are welcome.
 
 ## Sponsorship:
 - Albany Computer Services (https://www.albany-computers.co.uk)
