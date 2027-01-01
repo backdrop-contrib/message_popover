@@ -54,7 +54,13 @@
       if (!context || typeof context.querySelectorAll !== 'function') {
         context = document;
       }
-      const messages = context.querySelectorAll('[popover].message-popover-item:not(.popover-processed)');
+      const selector = '[popover].message-popover-item:not(.popover-processed)';
+      const messages = Array.prototype.slice.call(context.querySelectorAll(selector));
+      // When an AJAX response holds a single message, ajax.js passes the
+      // message itself as the context, and querySelectorAll() only looks inside.
+      if (typeof context.matches === 'function' && context.matches(selector)) {
+        messages.unshift(context);
+      }
       // 0 is a valid configured value (auto-dismiss disabled) — only fall back
       // to the default when the setting is genuinely absent.
       const dismissTime = (settings.messagePopover && typeof settings.messagePopover.timer !== 'undefined')
@@ -261,6 +267,8 @@
   function startTimer(el) {
     const rec = timers.get(el);
     if (!rec || held || rec.id !== null || rec.remaining <= 0) return;
+    // Nobody can read a message in a background tab.
+    if (document.hidden) return;
     // Don't resume under the pointer — unlocking while hovering a message
     // would start it fading in the reader's face.
     if (el.matches(':hover')) return;
@@ -370,6 +378,19 @@
   // resize keeps the clamp honest — otherwise narrowing the window strands
   // messages off the edge, which is the bug the clamp exists to prevent.
   window.addEventListener('resize', queueRelayout);
+
+  // Stop the countdowns while the tab is in the background, and carry on when
+  // it is shown, so a message is never dismissed before it could be seen.
+  document.addEventListener('visibilitychange', () => {
+    visibleMessages().forEach((el) => {
+      if (document.hidden) {
+        pauseTimer(el);
+      }
+      else if (!el.contains(document.activeElement)) {
+        startTimer(el);
+      }
+    });
+  });
 
   // popover="manual" does not light-dismiss, so offer Escape to close all
   // visible messages explicitly.

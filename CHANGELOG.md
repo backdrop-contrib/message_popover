@@ -2,6 +2,16 @@
 
 All notable changes to Message Popover are recorded here.
 
+## 1.x-1.2.2 (2027-01-01)
+
+### Fixed
+
+- A single message arriving by AJAX was never shown; two or more were (#10).
+- Messages passed straight to the theme function, such as the warning that a
+  layout is locked by another user, were never shown (#10).
+- Messages no longer auto-dismiss while the page is in a background tab. The
+  countdown waits until the tab is visible (#10).
+
 ## 1.x-1.2.1 (2027-01-01)
 
 ### Fixed

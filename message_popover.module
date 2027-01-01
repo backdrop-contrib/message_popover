@@ -85,7 +85,9 @@ function message_popover_theme_registry_alter(&$theme_registry) {
  */
 function theme_message_popover_display($variables) {
   $display = $variables['display'];
-  $all_messages = backdrop_get_messages($display);
+  // As in core, messages passed in (e.g. the "layout is locked" warning) are
+  // used instead of the queued ones.
+  $all_messages = empty($variables['messages']) ? backdrop_get_messages($display) : $variables['messages'];
 
   if (empty($all_messages)) {
     return '';
