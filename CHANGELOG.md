@@ -2,7 +2,7 @@
 
 All notable changes to Message Popover are recorded here.
 
-## 1.x-1.3.0 (unreleased)
+## 1.x-1.3.0 (2027-01-02)
 
 ### Added
 
