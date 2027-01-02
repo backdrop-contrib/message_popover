@@ -1,0 +1,102 @@
+<?php
+/**
+ * @file
+ * Install functions for Message Popover Notices.
+ */
+
+/**
+ * Implements hook_schema().
+ */
+function message_popover_notices_schema() {
+  $schema['message_popover_notice'] = [
+    'description' => 'Notices that people are asked to confirm.',
+    'fields' => [
+      'id' => [
+        'description' => 'The notice ID.',
+        'type' => 'serial',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+      ],
+      'title' => [
+        'description' => 'The heading.',
+        'type' => 'varchar',
+        'length' => 255,
+        'not null' => TRUE,
+        'default' => '',
+      ],
+      'message' => [
+        'description' => 'The text, before its text format is applied.',
+        'type' => 'text',
+        'size' => 'big',
+        'not null' => FALSE,
+      ],
+      'format' => [
+        'description' => 'The text format of the message.',
+        'type' => 'varchar',
+        'length' => 255,
+        'not null' => FALSE,
+      ],
+      'roles' => [
+        'description' => 'JSON list of the roles that see the notice.',
+        'type' => 'text',
+        'not null' => FALSE,
+      ],
+      'start_date' => [
+        'description' => 'First day shown, as YYYY-MM-DD, or empty for no limit.',
+        'type' => 'varchar',
+        'length' => 10,
+        'not null' => TRUE,
+        'default' => '',
+      ],
+      'end_date' => [
+        'description' => 'Last day shown, as YYYY-MM-DD, or empty for no limit.',
+        'type' => 'varchar',
+        'length' => 10,
+        'not null' => TRUE,
+        'default' => '',
+      ],
+      'status' => [
+        'description' => 'Whether the notice is shown.',
+        'type' => 'int',
+        'size' => 'tiny',
+        'not null' => TRUE,
+        'default' => 1,
+      ],
+      'created' => [
+        'description' => 'When the notice was created.',
+        'type' => 'int',
+        'not null' => TRUE,
+        'default' => 0,
+      ],
+    ],
+    'primary key' => ['id'],
+  ];
+  $schema['message_popover_notice_confirm'] = [
+    'description' => 'Who has confirmed each notice.',
+    'fields' => [
+      'notice_id' => [
+        'description' => 'The notice ID.',
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+      ],
+      'uid' => [
+        'description' => 'The user who confirmed.',
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+      ],
+      'confirmed' => [
+        'description' => 'When they confirmed.',
+        'type' => 'int',
+        'not null' => TRUE,
+        'default' => 0,
+      ],
+    ],
+    'primary key' => ['notice_id', 'uid'],
+    'indexes' => [
+      'uid' => ['uid'],
+    ],
+  ];
+  return $schema;
+}

@@ -81,35 +81,13 @@ function message_popover_theme_registry_alter(&$theme_registry) {
 }
 
 /**
- * Primary theme callback for system messages.
+ * Adds the CSS, JavaScript and settings every popover needs.
+ *
+ * Also for modules that print their own .message-popover-item.
  */
-function theme_message_popover_display($variables) {
-  $display = $variables['display'];
-  // As in core, messages passed in (e.g. the "layout is locked" warning) are
-  // used instead of the queued ones.
-  $all_messages = empty($variables['messages']) ? backdrop_get_messages($display) : $variables['messages'];
-
-  if (empty($all_messages)) {
-    return '';
-  }
-
-  $config = config('message_popover.settings');
-  // ?? not ?: — a configured 0 (disable) must survive; ?: would coerce it to the default.
-  $dismiss_timer = $config->get('dismiss_timer') ?? 8000;
-  $persistence_limit = $config->get('persistence_limit') ?? 300;
-
-  // Horizontal placement. Whitelisted rather than interpolated straight into a
-  // class name, and the offset cast to int, since both reach the markup.
-  $position = $config->get('position') ?? 'center';
-  if (!in_array($position, ['left', 'center', 'right'], TRUE)) {
-    $position = 'center';
-  }
-  // Negative is meaningful for Centre (shift left) but not for the edge
-  // anchored positions, where it would just push the message off screen.
-  $position_offset = (int) ($config->get('position_offset') ?? 20);
-  if ($position !== 'center') {
-    $position_offset = max(0, $position_offset);
-  }
+function message_popover_add_assets() {
+  // ?? not ?: — a configured 0 (disable) must survive.
+  $dismiss_timer = config_get('message_popover.settings', 'dismiss_timer') ?? 8000;
 
   backdrop_add_js([
     'messagePopover' => ['timer' => (int) $dismiss_timer]
@@ -134,6 +112,55 @@ function theme_message_popover_display($variables) {
     ['type' => 'inline']
   );
   backdrop_add_js($path . '/js/message_popover.js');
+}
+
+/**
+ * Returns the configured horizontal placement for a popover.
+ *
+ * @return array
+ *   'class' and 'style' values for the popover element.
+ */
+function message_popover_placement() {
+  $config = config('message_popover.settings');
+
+  // Horizontal placement. Whitelisted rather than interpolated straight into a
+  // class name, and the offset cast to int, since both reach the markup.
+  $position = $config->get('position') ?? 'center';
+  if (!in_array($position, ['left', 'center', 'right'], TRUE)) {
+    $position = 'center';
+  }
+  // Negative is meaningful for Centre (shift left) but not for the edge
+  // anchored positions, where it would just push the message off screen.
+  $position_offset = (int) ($config->get('position_offset') ?? 20);
+  if ($position !== 'center') {
+    $position_offset = max(0, $position_offset);
+  }
+
+  return [
+    'class' => 'popover-pos-' . $position,
+    'style' => '--message-popover-edge: ' . $position_offset . 'px;',
+  ];
+}
+
+/**
+ * Primary theme callback for system messages.
+ */
+function theme_message_popover_display($variables) {
+  $display = $variables['display'];
+  // As in core, messages passed in (e.g. the "layout is locked" warning) are
+  // used instead of the queued ones.
+  $all_messages = empty($variables['messages']) ? backdrop_get_messages($display) : $variables['messages'];
+
+  if (empty($all_messages)) {
+    return '';
+  }
+
+  $config = config('message_popover.settings');
+  // ?? not ?: — a configured 0 (disable) must survive; ?: would coerce it to the default.
+  $persistence_limit = $config->get('persistence_limit') ?? 300;
+
+  message_popover_add_assets();
+  $placement = message_popover_placement();
 
   $rendered_items = '';
 
@@ -180,10 +207,10 @@ function theme_message_popover_display($variables) {
         // interference — core paints its own icon onto the ::before we use for
         // the severity strip, and themes recolour it. Styling here is
         // self-contained instead.
-        'class' => [$type, 'message-popover-item', 'popover-pos-' . $position],
+        'class' => [$type, 'message-popover-item', $placement['class']],
         // Inline so it beats the stylesheet's 0px default without a
         // specificity or load-order argument. Ignored by the centred variant.
-        'style' => '--message-popover-edge: ' . $position_offset . 'px;',
+        'style' => $placement['style'],
       ];
 
       $type_labels = [
