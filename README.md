@@ -35,6 +35,14 @@ Set options for:
 - **Auto-Persistence Character Limit**: Define the character count threshold that triggers manual dismissal. Set to 0 to disable.
 - **Auto-Dismiss Timer**: Set how long standard status messages remain visible in milliseconds. Set to 0 to disable auto-dismiss (all messages stay until closed).
 
+### Notices (optional)
+Enable **Message Popover Notices** to ask people to confirm that they have read something. Write notices at Administration > Configuration > User Interface > Message Popover Notices (admin/config/user-interface/message-popover-notices).
+
+- Choose which roles see a notice, and optionally its first and last day.
+- It appears on every page until the person ticks "I understand". Closing it puts it off for a day, or until their next login.
+- If there are several, they appear one at a time, oldest first.
+- The Confirmations page shows who has confirmed and who has not.
+
 ### Important Behaviours
 - The top 14px of every message acts as the drag handle.
 - The close button is located in the top-right of the header strip to maximise space for message content.

@@ -2,6 +2,16 @@
 
 All notable changes to Message Popover are recorded here.
 
+## 1.x-1.3.0 (unreleased)
+
+### Added
+
+- Message Popover Notices, an optional submodule. Write a notice, choose the
+  roles and dates, and it appears in a popover until each person ticks "I
+  understand". A page lists who has confirmed.
+- `message_popover_add_assets()` and `message_popover_placement()`, for modules
+  that print their own popovers.
+
 ## 1.x-1.2.2 (2027-01-01)
 
 ### Fixed

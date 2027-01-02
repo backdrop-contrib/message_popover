@@ -1,0 +1,38 @@
+/**
+ * message_popover_notices.css
+ * Additions to Message Popover's own styles, which it builds on.
+ */
+
+.message-popover-notice::before {
+  background-color: #8fb8de;
+}
+
+.message-popover-notice .message-popover-icon {
+  mask-image: var(--message-popover-icon-status);
+  -webkit-mask-image: var(--message-popover-icon-status);
+}
+
+/* Only the close button is present, so the drag strip can be wider. */
+.message-popover-notice::after {
+  inset-inline-end: 24px;
+}
+
+.message-popover-notice:is(:popover-open, .popover-fallback) {
+  max-width: min(90vw, 36rem);
+}
+
+.message-popover-notice,
+.message-popover-notice .message-popover-notice-title {
+  color: #222;
+}
+
+.message-popover-notice .message-popover-notice-title {
+  margin: 0 0 0.5rem;
+  font-size: 1.15rem;
+  line-height: 1.3;
+}
+
+.message-popover-notice .form-item,
+.message-popover-notice .form-actions {
+  margin-block: 0.75rem 0;
+}

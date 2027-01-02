@@ -1,0 +1,8 @@
+name = Message Popover Notices
+description = "Shows notices to chosen roles in a popover until each person ticks I understand, and lists who has confirmed."
+backdrop = 1.x
+type = module
+package = User Interface
+php = 8.0
+dependencies[] = message_popover
+configure = admin/config/user-interface/message-popover-notices

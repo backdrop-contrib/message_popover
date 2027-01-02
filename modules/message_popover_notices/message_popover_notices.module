@@ -1,0 +1,287 @@
+<?php
+/**
+ * @file
+ * Shows notices in a popover until each person confirms them.
+ */
+
+/**
+ * Starts the name of the cookie set when a notice is closed unconfirmed.
+ *
+ * The notice ID follows. The notice stays away for a day, or until the next
+ * login.
+ */
+const MESSAGE_POPOVER_NOTICES_COOKIE = 'message_popover_notice_later_';
+
+/**
+ * Implements hook_permission().
+ */
+function message_popover_notices_permission() {
+  return [
+    'administer message popover notices' => [
+      'title' => t('Administer popover notices'),
+      'description' => t('Write notices, choose who sees them, and see who has confirmed.'),
+      'restrict access' => TRUE,
+    ],
+  ];
+}
+
+/**
+ * Implements hook_menu().
+ */
+function message_popover_notices_menu() {
+  $base = 'admin/config/user-interface/message-popover-notices';
+  $admin = [
+    'access arguments' => ['administer message popover notices'],
+    'file' => 'includes/message_popover_notices.admin.inc',
+  ];
+  $items[$base] = [
+    'title' => 'Message Popover Notices',
+    'description' => 'Ask people to confirm they have read a notice.',
+    'page callback' => 'message_popover_notices_list',
+  ] + $admin;
+  $items[$base . '/add'] = [
+    'title' => 'Add notice',
+    'page callback' => 'backdrop_get_form',
+    'page arguments' => ['message_popover_notices_edit_form'],
+    'type' => MENU_LOCAL_ACTION,
+  ] + $admin;
+  $items[$base . '/%message_popover_notices/edit'] = [
+    'title' => 'Edit notice',
+    'page callback' => 'backdrop_get_form',
+    'page arguments' => ['message_popover_notices_edit_form', 4],
+    'type' => MENU_CALLBACK,
+  ] + $admin;
+  $items[$base . '/%message_popover_notices/delete'] = [
+    'title' => 'Delete notice',
+    'page callback' => 'backdrop_get_form',
+    'page arguments' => ['message_popover_notices_delete_form', 4],
+    'type' => MENU_CALLBACK,
+  ] + $admin;
+  $items[$base . '/%message_popover_notices/confirmations'] = [
+    'title' => 'Confirmations',
+    'page callback' => 'message_popover_notices_confirmations',
+    'page arguments' => [4],
+    'type' => MENU_CALLBACK,
+  ] + $admin;
+  // Where the popover's form is sent. Also a usable page in its own right, for
+  // when the box was not ticked.
+  $items['message-popover-notice/%message_popover_notices'] = [
+    'title' => 'Notice',
+    'page callback' => 'backdrop_get_form',
+    'page arguments' => ['message_popover_notices_confirm_form', 1],
+    'access callback' => 'message_popover_notices_confirm_access',
+    'access arguments' => [1],
+    'type' => MENU_CALLBACK,
+  ];
+  return $items;
+}
+
+/**
+ * Loads a notice.
+ *
+ * @param int $id
+ *   The notice ID.
+ *
+ * @return object|false
+ *   The notice, with 'roles' as an array, or FALSE.
+ */
+function message_popover_notices_load($id) {
+  if (!is_numeric($id)) {
+    return FALSE;
+  }
+  $notice = db_query('SELECT * FROM {message_popover_notice} WHERE id = :id', [':id' => $id])->fetchObject();
+  return $notice ? message_popover_notices_unpack($notice) : FALSE;
+}
+
+/**
+ * Turns a notice's stored roles back into an array.
+ */
+function message_popover_notices_unpack($notice) {
+  $roles = json_decode((string) $notice->roles, TRUE);
+  $notice->roles = is_array($roles) ? $roles : [];
+  return $notice;
+}
+
+/**
+ * Lists the notices an account still has to confirm, oldest first.
+ *
+ * @param object $account
+ *   A user account.
+ *
+ * @return array
+ *   Notices keyed by ID. Always empty for anonymous visitors.
+ */
+function message_popover_notices_outstanding($account) {
+  if (empty($account->uid)) {
+    return [];
+  }
+  $today = format_date(REQUEST_TIME, 'custom', 'Y-m-d');
+  $result = db_query("SELECT n.* FROM {message_popover_notice} n
+    LEFT JOIN {message_popover_notice_confirm} c ON c.notice_id = n.id AND c.uid = :uid
+    WHERE n.status = 1 AND c.uid IS NULL
+    AND (n.start_date = '' OR n.start_date <= :today)
+    AND (n.end_date = '' OR n.end_date >= :today)
+    ORDER BY n.id", [':uid' => $account->uid, ':today' => $today]);
+  $notices = [];
+  foreach ($result as $notice) {
+    message_popover_notices_unpack($notice);
+    if (array_intersect($notice->roles, $account->roles)) {
+      $notices[$notice->id] = $notice;
+    }
+  }
+  return $notices;
+}
+
+/**
+ * Access callback: may the current user confirm this notice?
+ */
+function message_popover_notices_confirm_access($notice) {
+  return isset(message_popover_notices_outstanding($GLOBALS['user'])[$notice->id]);
+}
+
+/**
+ * Implements hook_user_login().
+ */
+function message_popover_notices_user_login(&$edit, $account) {
+  // A notice put off earlier is due again at each login.
+  foreach (array_keys($_COOKIE) as $name) {
+    if (strpos($name, MESSAGE_POPOVER_NOTICES_COOKIE) === 0) {
+      setcookie($name, '', REQUEST_TIME - 3600, base_path());
+      unset($_COOKIE[$name]);
+    }
+  }
+}
+
+/**
+ * Implements hook_user_delete().
+ */
+function message_popover_notices_user_delete($account) {
+  db_delete('message_popover_notice_confirm')->condition('uid', $account->uid)->execute();
+}
+
+/**
+ * Implements hook_preprocess_page().
+ *
+ * Adds the oldest outstanding notice. Any others follow once it is confirmed
+ * or put off.
+ */
+function message_popover_notices_preprocess_page(&$variables) {
+  // The confirmation page already shows the notice.
+  if (arg(0) === 'message-popover-notice') {
+    return;
+  }
+  foreach (message_popover_notices_outstanding($GLOBALS['user']) as $notice) {
+    if (!isset($_COOKIE[MESSAGE_POPOVER_NOTICES_COOKIE . $notice->id])) {
+      $variables['page_bottom'] .= theme('message_popover_notice', ['notice' => $notice]);
+      return;
+    }
+  }
+}
+
+/**
+ * Implements hook_theme().
+ */
+function message_popover_notices_theme() {
+  return [
+    'message_popover_notice' => [
+      'variables' => ['notice' => NULL],
+    ],
+  ];
+}
+
+/**
+ * Returns HTML for a notice in a popover.
+ *
+ * The markup follows theme_message_popover_display(), so Message Popover's own
+ * script shows, stacks and drags it.
+ *
+ * @param array $variables
+ *   An associative array containing:
+ *   - notice: the notice.
+ *
+ * @ingroup themeable
+ */
+function theme_message_popover_notice(array $variables) {
+  $notice = $variables['notice'];
+  message_popover_add_assets();
+  $path = backdrop_get_path('module', 'message_popover_notices');
+  backdrop_add_css($path . '/css/message_popover_notices.css');
+  backdrop_add_js($path . '/js/message_popover_notices.js');
+
+  $placement = message_popover_placement();
+  $id = 'message-popover-notice-' . $notice->id;
+  $form = backdrop_get_form('message_popover_notices_confirm_form', $notice);
+  $attributes = [
+    'id' => $id,
+    'popover' => 'manual',
+    'role' => 'region',
+    'aria-labelledby' => $id . '-title',
+    'data-auto-dismiss' => 'false',
+    'data-notice-cookie' => MESSAGE_POPOVER_NOTICES_COOKIE . $notice->id,
+    'class' => [
+      'info',
+      'message-popover-item',
+      'message-popover-notice',
+      $placement['class'],
+    ],
+    'style' => $placement['style'],
+  ];
+
+  $output = '<div' . backdrop_attributes($attributes) . '>';
+  $output .= '<div class="message-popover-icon"></div>';
+  $output .= '<div class="message-content">';
+  $output .= '<h2 class="message-popover-notice-title" id="' . $id . '-title">' . check_plain($notice->title) . '</h2>';
+  $output .= backdrop_render($form);
+  $output .= '</div>';
+  $output .= '<button type="button" class="popover-close" popovertarget="' . $id . '" popovertargetaction="hide" aria-label="' . t('Close and remind me later') . '" title="' . t('Close and remind me later') . '">&times;</button>';
+  $output .= '</div>';
+  return $output;
+}
+
+/**
+ * Form constructor for confirming a notice.
+ *
+ * @see message_popover_notices_confirm_form_submit()
+ */
+function message_popover_notices_confirm_form($form, &$form_state, $notice) {
+  if (arg(0) === 'message-popover-notice') {
+    backdrop_set_title($notice->title);
+  }
+  else {
+    // Sent to its own page, not the one it appears on: that page may be a
+    // form, or one that does not accept a POST.
+    $form['#action'] = url('message-popover-notice/' . $notice->id, ['query' => backdrop_get_destination()]);
+  }
+  $form['message'] = [
+    '#type' => 'container',
+    '#attributes' => ['class' => ['message-popover-notice-text']],
+    'text' => ['#markup' => check_markup($notice->message, $notice->format)],
+  ];
+  $form['understood'] = [
+    '#type' => 'checkbox',
+    '#title' => t('I understand'),
+    '#required' => TRUE,
+    '#attributes' => ['required' => 'required'],
+  ];
+  $form['actions']['#type'] = 'actions';
+  $form['actions']['submit'] = [
+    '#type' => 'submit',
+    '#value' => t('Confirm'),
+  ];
+  return $form;
+}
+
+/**
+ * Form submission handler for message_popover_notices_confirm_form().
+ */
+function message_popover_notices_confirm_form_submit($form, &$form_state) {
+  $notice = $form_state['build_info']['args'][0];
+  // A merge, in case the same notice is confirmed in two tabs.
+  db_merge('message_popover_notice_confirm')
+    ->key(['notice_id' => $notice->id, 'uid' => $GLOBALS['user']->uid])
+    ->fields(['confirmed' => REQUEST_TIME])
+    ->execute();
+  backdrop_set_message(t('Thank you. You will not see that notice again.'));
+  // Used only if the page was opened directly, with no destination.
+  $form_state['redirect'] = '<front>';
+}
