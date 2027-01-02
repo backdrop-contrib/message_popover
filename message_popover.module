@@ -193,7 +193,7 @@ function theme_message_popover_display($variables) {
       // Always popover="manual": per the Popover API spec, non-nested "auto"
       // popovers light-dismiss each other, so a batch of messages would
       // collapse to just the last one. Auto-dismissal is the JS timer's job.
-      // The uniqid suffix keeps IDs unique across HTMX swaps in one page
+      // The uniqid suffix keeps IDs unique across AJAX responses in one page
       // session — backdrop_html_id() only deduplicates within a request.
       $id = backdrop_html_id('msg-' . $type . '-' . $index . '-' . substr(uniqid(), -6));
       $attributes = [
@@ -239,25 +239,4 @@ function theme_message_popover_display($variables) {
   }
 
   return $rendered_items;
-}
-
-/**
- * Implements hook_preprocess_layout().
- */
-function message_popover_preprocess_layout(&$variables) {
-  if (isset($_SERVER['HTTP_HX_REQUEST']) && $_SERVER['HTTP_HX_REQUEST'] === 'true') {
-    $messages = theme('status_messages');
-    if ($messages) {
-      $variables['content'] .= '<div id="messages-container-oob" hx-swap-oob="afterbegin">' . $messages . '</div>';
-    }
-  }
-}
-
-/**
- * Implements hook_page_bottom().
- */
-function message_popover_page_bottom(&$page_bottom) {
-  $page_bottom['message_popover_container'] = [
-    '#markup' => '<div id="messages-container-oob" style="display:none;"></div>',
-  ];
 }

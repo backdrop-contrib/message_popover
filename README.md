@@ -16,7 +16,6 @@ Message Popover replaces the standard Backdrop CMS static message area with inte
 - **Smart Character Limit Persistence**: Automatically detects messages exceeding a defined character limit and keeps them open.
 - **Adjustable Auto-Dismiss Time**: Full control over how long standard status messages remain visible. Set to 0 to disable auto-dismiss entirely.
 - **Subdirectory-Safe Icons**: Severity icons resolve via base_path(), working on any install location.
-- **HTMX Ready**: Supports Out-of-Band (OOB) message swaps for dynamic applications.
 
 ### Requirements:
 - Backdrop CMS 1.x

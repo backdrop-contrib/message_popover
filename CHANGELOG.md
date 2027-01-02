@@ -2,6 +2,13 @@
 
 All notable changes to Message Popover are recorded here.
 
+## 1.x-1.3.1 (unreleased)
+
+### Removed
+
+- The unfinished HTMX support, which never worked. Its container was never on
+  the page, and a full page requested by HTMX could lose its content (#16).
+
 ## 1.x-1.3.0 (2027-01-02)
 
 ### Added
